@@ -10,6 +10,7 @@ import {
   useTodosQuery,
   useUpdateTodoMutation,
 } from '../hooks/useTodos'
+import { useAuth } from '../hooks/useAuth'
 import { normalizeTodoList } from '../utils/todoHelpers'
 
 const ITEMS_PER_PAGE = 10
@@ -17,6 +18,7 @@ const ITEMS_PER_PAGE = 10
 function TodosPage() {
   const navigate = useNavigate()
   const { id: selectedTodoId } = useParams()
+  const { user } = useAuth()
 
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -24,8 +26,9 @@ function TodosPage() {
   const [formMode, setFormMode] = useState('create')
   const [editingTodo, setEditingTodo] = useState(null)
   const [mutationError, setMutationError] = useState('')
+  const [createFormResetKey, setCreateFormResetKey] = useState(0)
 
-  const { data, isLoading, isError, error } = useTodosQuery()
+  const { data, isLoading, isError, error } = useTodosQuery(user)
   const createMutation = useCreateTodoMutation()
   const updateMutation = useUpdateTodoMutation()
   const deleteMutation = useDeleteTodoMutation()
@@ -82,6 +85,7 @@ function TodosPage() {
       })
       setFormMode('create')
       setEditingTodo(null)
+      setCreateFormResetKey((value) => value + 1)
     } catch (error) {
       setMutationError(error?.message ?? 'Unable to create todo. Please try again.')
     }
@@ -253,6 +257,7 @@ function TodosPage() {
                   onClick={() => {
                     setFormMode('create')
                     setEditingTodo(null)
+                    setCreateFormResetKey((value) => value + 1)
                   }}
                   className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                 >
@@ -275,12 +280,14 @@ function TodosPage() {
 
             <div className="mt-4">
               <TodoForm
+                key={`${formMode}-${editingTodo?.normalizedId ?? 'new'}-${createFormResetKey}`}
                 mode={formMode}
                 initialValues={editingTodo}
                 onSubmit={formMode === 'edit' ? handleUpdateTodo : handleCreateTodo}
                 onCancel={() => {
                   setFormMode('create')
                   setEditingTodo(null)
+                  setCreateFormResetKey((value) => value + 1)
                 }}
                 isSubmitting={formSubmitting}
               />

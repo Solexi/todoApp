@@ -6,10 +6,8 @@ function toTaskPayload(payload, { requireName = false } = {}) {
   if (payload?.title !== undefined || payload?.name !== undefined) {
     const resolvedName = payload?.title ?? payload?.name
     taskPayload.name = resolvedName
-    taskPayload.title = resolvedName
   } else if (requireName) {
     taskPayload.name = 'Untitled Task'
-    taskPayload.title = 'Untitled Task'
   }
 
   if (payload?.description !== undefined) {
@@ -27,9 +25,67 @@ function toTaskPayload(payload, { requireName = false } = {}) {
   return taskPayload
 }
 
-export async function getTodos() {
-  const { data } = await apiClient.get('/tasks')
-  return Array.isArray(data) ? data : data?.data ?? []
+function filterTodosByOwner(todos, owner) {
+  if (!owner) {
+    return todos
+  }
+
+  const ownerCandidates = [owner.id, owner._id, owner.email]
+    .filter(Boolean)
+    .map((value) => String(value).toLowerCase())
+
+  if (ownerCandidates.length === 0) {
+    return todos
+  }
+
+  return todos.filter((todo) => {
+    const todoOwner = todo?.owner
+
+    if (!todoOwner) {
+      return false
+    }
+
+    if (typeof todoOwner === 'object') {
+      const nestedCandidates = [todoOwner.id, todoOwner._id, todoOwner.email]
+        .filter(Boolean)
+        .map((value) => String(value).toLowerCase())
+
+      return nestedCandidates.some((value) => ownerCandidates.includes(value))
+    }
+
+    return ownerCandidates.includes(String(todoOwner).toLowerCase())
+  })
+}
+
+export async function getTodos(owner) {
+  const allTodos = []
+  let page = 1
+  const limit = 100
+
+  while (page <= 100) {
+    const { data } = await apiClient.get('/tasks', {
+      params: {
+        page,
+        limit,
+      },
+    })
+
+    if (Array.isArray(data)) {
+      allTodos.push(...data)
+      break
+    }
+
+    const pageTodos = Array.isArray(data?.data) ? data.data : []
+    allTodos.push(...pageTodos)
+
+    if (!data?.meta?.hasNextPage) {
+      break
+    }
+
+    page += 1
+  }
+
+  return filterTodosByOwner(allTodos, owner)
 }
 
 export async function getTodoById(id) {

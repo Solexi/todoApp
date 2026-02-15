@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createTodo, deleteTodo, getTodoById, getTodos, updateTodo } from '../api/todos'
 
-export function useTodosQuery() {
+export function useTodosQuery(owner) {
   return useQuery({
-    queryKey: ['todos'],
-    queryFn: getTodos,
+    queryKey: ['todos', owner?.id ?? owner?._id ?? owner?.email ?? 'anonymous'],
+    queryFn: () => getTodos(owner),
   })
 }
 

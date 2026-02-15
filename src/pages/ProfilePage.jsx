@@ -7,7 +7,7 @@ import { normalizeTodoList } from '../utils/todoHelpers'
 
 function ProfilePage() {
   const { user } = useAuth()
-  const { data, isLoading } = useTodosQuery()
+  const { data, isLoading } = useTodosQuery(user)
 
   const stats = useMemo(() => {
     const todos = normalizeTodoList(data ?? [])
